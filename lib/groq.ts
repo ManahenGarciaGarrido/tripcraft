@@ -27,39 +27,42 @@ export async function generateItinerary(
   const completion = await groq.chat.completions.create({
     model: MODEL,
     temperature: 0.7,
+    max_tokens: 8000,
     response_format: { type: "json_object" },
     messages: [
       {
         role: "system",
-        content: `You are an expert travel planner. Create a detailed day-by-day itinerary.
-Return ONLY valid JSON with this exact shape:
+        content: `You are an expert travel planner. Create a day-by-day itinerary.
+Return ONLY valid JSON with this EXACT shape (keep this field order):
 {
   "destination": "<city/country>",
   "total_days": <number>,
-  "overview": "<2-3 sentence trip overview>",
+  "overview": "<2 sentence trip overview>",
+  "total_budget_estimate": "<full trip estimate per person e.g. '$2000-3000'>",
+  "best_time_to_visit": "<best months + one reason>",
+  "essential_tips": ["<tip 1>", "<tip 2>", "<tip 3>"],
   "days": [
     {
       "day": <number>,
-      "title": "<catchy day title e.g. 'Art, History & Hidden Gems'>",
+      "title": "<catchy day title>",
       "activities": [
         {
-          "time": "morning" | "afternoon" | "evening",
-          "activity": "<activity name>",
-          "description": "<what to do, see or experience, 1-2 sentences>",
-          "estimated_cost": "<e.g. 'Free', '€10-15', '$30'>",
-          "tip": "<optional insider tip>"
-        }
+          "time": "morning",
+          "activity": "<name>",
+          "description": "<1 sentence>",
+          "estimated_cost": "<e.g. 'Free' or '$20'>",
+          "tip": "<one short insider tip>"
+        },
+        { "time": "afternoon", "activity": "<name>", "description": "<1 sentence>", "estimated_cost": "<cost>", "tip": "<tip>" },
+        { "time": "evening",   "activity": "<name>", "description": "<1 sentence>", "estimated_cost": "<cost>", "tip": "<tip>" }
       ],
-      "restaurant_recommendation": "<name + why it's great + approximate price range>",
-      "daily_budget_estimate": "<e.g. '€80-120 per person'>"
+      "restaurant_recommendation": "<name + 1 sentence why + price range>",
+      "daily_budget_estimate": "<e.g. '$150-200 per person'>"
     }
-  ],
-  "total_budget_estimate": "<full trip estimate per person>",
-  "best_time_to_visit": "<months + brief reason>",
-  "essential_tips": ["<tip 1>", "<tip 2>", "<tip 3>"]
+  ]
 }
-Each day must have exactly 3 activities (morning, afternoon, evening).
-Make recommendations specific and real (actual place names).`,
+IMPORTANT: Generate ALL ${days} days. Keep descriptions to 1 sentence max to fit all days.
+Use real place names. Fill total_budget_estimate, best_time_to_visit and essential_tips ALWAYS.`,
       },
       {
         role: "user",
@@ -73,5 +76,16 @@ ${notes ? `Special requests: ${notes}` : ""}`,
   });
 
   const text = completion.choices[0]?.message?.content ?? "{}";
-  return JSON.parse(text) as TripItinerary;
+  const parsed = JSON.parse(text) as TripItinerary;
+
+  // Fallback: if total_budget_estimate missing, build from daily budgets
+  if (!parsed.total_budget_estimate && parsed.days?.length) {
+    parsed.total_budget_estimate = `${parsed.days.length} días · ver estimación por día`;
+  }
+  // Fallback: ensure essential_tips is always an array
+  if (!Array.isArray(parsed.essential_tips)) {
+    parsed.essential_tips = [];
+  }
+
+  return parsed;
 }
