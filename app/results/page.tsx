@@ -3,16 +3,16 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import {
-  Compass, MapPin, Wallet, Clock, Utensils, Sun, Sunset,
+  Compass, MapPin, Clock, Utensils, Sun, Sunrise,
   Moon, Lightbulb, RotateCcw, ChevronRight, ChevronLeft,
   Loader2, Copy, Check, Calendar,
 } from "lucide-react";
 import type { TripItinerary, DayActivity } from "@/types";
 
 const TIME_CONFIG: Record<DayActivity["time"], { label: string; icon: typeof Sun; color: string; bg: string }> = {
-  morning:   { label: "Mañana",  icon: Sun,    color: "#f59e0b", bg: "#1f1208" },
-  afternoon: { label: "Tarde",   icon: Sunset, color: "#06b6d4", bg: "#071520" },
-  evening:   { label: "Noche",   icon: Moon,   color: "#7c3aed", bg: "#130a20" },
+  morning:   { label: "Mañana",  icon: Sunrise, color: "#f59e0b", bg: "#1f1208" },
+  afternoon: { label: "Tarde",   icon: Sun,     color: "#06b6d4", bg: "#071520" },
+  evening:   { label: "Noche",   icon: Moon,    color: "#7c3aed", bg: "#130a20" },
 };
 
 export default function ResultsPage() {
